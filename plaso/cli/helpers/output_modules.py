@@ -67,7 +67,8 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
             type=int,
             dest="compression_level",
             default=None,
-            help="Compression level to use, defaults to the compressor's default. Ignored when used with lzma.",
+            help="Compression level to use, defaults to the compressor's default."
+            " Ignored when used with lzma.",
         )
         # TODO: determine if this is repeated elsewhere and refactor this into
         # a helper function.
@@ -132,7 +133,8 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
             output_compression, output_compression_level
         ):
             raise errors.BadConfigOption(
-                f"Invalid compression level for output format: {output_format:s} : {output_compression_level:d} ."
+                f"Invalid compression level for output format: "
+                f"{output_format:s} : {output_compression_level:d}."
             )
         setattr(configuration_object, "_output_format", output_format)
         setattr(configuration_object, "_output_filename", output_filename)
@@ -145,9 +147,18 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
 
     @classmethod
     def _CheckValidCompressionLevel(cls, compression_algorithm, compression_level):
-        """Checks if the compression level is valid.
+        """Checks if the compression level is valid for the given algorithm.
+
         Args:
+          compression_algorithm (Optional[str]): compression algorithm
+            (zstd, bz2, gz, lzma or None).
+          compression_level (Optional[int]): compression level to use.
+              helper.
+        Returns:
+          bool: true if compression level is valid, false otherwise.
         """
+        if compression_algorithm is None:
+            return True
         if compression_algorithm == "zstd":
             lower, upper = (
                 compression_zstd.CompressionParameter.compression_level.bounds()

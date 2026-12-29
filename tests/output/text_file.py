@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 """Tests for the shared functionality for text file based output modules."""
 
+import bz2
+import gzip
 import io
+import lzma
 import os
 import unittest
+
+try:
+    import compression.zstd as compression_zstd
+except ImportError:
+    compression_zstd = None
 
 from plaso.output import text_file
 
@@ -87,6 +95,105 @@ class TextFileOutputModuleTest(test_lib.OutputModuleTestCase):
                 output = file_object.read()
 
         self.assertEqual(output, "x\\udab3\n")
+
+    def testOpenWithoutCompression(self):
+        """Tests the Open function with compression set to "none"."""
+        with shared_test_lib.TempDirectory() as temp_directory:
+            test_path = os.path.join(temp_directory, "text_file.out")
+
+            output_module = text_file.TextFileOutputModule()
+            output_module.Open(path=test_path, compression="none")
+
+            try:
+                output_module.WriteLine("line1")
+            finally:
+                output_module.Close()
+
+            with open(test_path, "rt", encoding="utf-8") as file_object:
+                output = file_object.read()
+
+        self.assertEqual(output, "line1\n")
+
+    def testOpenWithGZIPCompression(self):
+        """Tests the Open function with GZIP compression."""
+        with shared_test_lib.TempDirectory() as temp_directory:
+            test_path = os.path.join(temp_directory, "text_file.gz")
+
+            output_module = text_file.TextFileOutputModule()
+            output_module.Open(path=test_path, compression="gz", compression_level=6)
+
+            try:
+                output_module.WriteLine("line1")
+            finally:
+                output_module.Close()
+
+            with gzip.open(test_path, "rt", encoding="utf-8") as file_object:
+                output = file_object.read()
+
+        self.assertEqual(output, "line1\n")
+
+    def testOpenWithBZIP2Compression(self):
+        """Tests the Open function with BZIP2 compression."""
+        with shared_test_lib.TempDirectory() as temp_directory:
+            test_path = os.path.join(temp_directory, "text_file.bz2")
+
+            output_module = text_file.TextFileOutputModule()
+            output_module.Open(path=test_path, compression="bz2", compression_level=6)
+
+            try:
+                output_module.WriteLine("line1")
+            finally:
+                output_module.Close()
+
+            with bz2.open(test_path, "rt", encoding="utf-8") as file_object:
+                output = file_object.read()
+
+        self.assertEqual(output, "line1\n")
+
+    def testOpenWithLZMACompression(self):
+        """Tests the Open function with LZMA compression."""
+        with shared_test_lib.TempDirectory() as temp_directory:
+            test_path = os.path.join(temp_directory, "text_file.xz")
+
+            output_module = text_file.TextFileOutputModule()
+            output_module.Open(path=test_path, compression="lzma")
+
+            try:
+                output_module.WriteLine("line1")
+            finally:
+                output_module.Close()
+
+            with lzma.open(test_path, "rt", encoding="utf-8") as file_object:
+                output = file_object.read()
+
+        self.assertEqual(output, "line1\n")
+
+    def testOpenWithZstandardCompression(self):
+        """Tests the Open function with Zstandard compression.
+
+        Raises:
+          SkipTest: if Zstandard compression is not supported.
+        """
+        if compression_zstd is None:
+            raise unittest.SkipTest("missing compression.zstd module")
+
+        with shared_test_lib.TempDirectory() as temp_directory:
+            test_path = os.path.join(temp_directory, "text_file.zst")
+
+            output_module = text_file.TextFileOutputModule()
+            output_module.Open(path=test_path, compression="zstd")
+
+            try:
+                output_module.WriteLine("line1")
+            finally:
+                output_module.Close()
+
+            with compression_zstd.open(
+                test_path, "rt", encoding="utf-8"
+            ) as file_object:
+                output = file_object.read()
+
+        self.assertEqual(output, "line1\n")
 
 
 class SortedTextFileOutputModuleTest(test_lib.OutputModuleTestCase):
