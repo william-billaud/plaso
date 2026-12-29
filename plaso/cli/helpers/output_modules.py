@@ -134,7 +134,7 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
         ):
             raise errors.BadConfigOption(
                 f"Invalid compression level for output format: "
-                f"{output_format:s} : {output_compression_level:d}."
+                f"{output_compression:s} : {output_compression_level:d}."
             )
         setattr(configuration_object, "_output_format", output_format)
         setattr(configuration_object, "_output_filename", output_filename)
