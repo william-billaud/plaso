@@ -1,9 +1,18 @@
 """Shared functionality for text file based output modules."""
 
 import abc
+import gzip
+import lzma
 import heapq
 import os
 
+try:
+    import compression.zstd as compression_zstd
+    from compression import bz2
+except ImportError:
+    import bz2
+
+    compression_zstd = None
 from plaso.output import interface
 
 
@@ -96,11 +105,17 @@ class TextFileOutputModule(interface.OutputModule):
           dict[str, str]: output field values per name.
         """
 
-    def Open(self, path=None, **kwargs):  # pylint: disable=arguments-differ
+    def Open(
+        self, path=None, compression="none", compression_level=None, **kwargs
+    ):  # pylint: disable=arguments-differ
         """Opens the output file.
 
         Args:
           path (Optional[str]): path of the output file.
+          compression (Optional[str]): compression to apply to the output file,
+              one of "none", "gz" or "zstd".
+          compression_level (Optional[int]): compression level to apply, or None
+              to use the compressor's default.
 
         Raises:
           OSError: if the specified output file already exists.
@@ -115,9 +130,41 @@ class TextFileOutputModule(interface.OutputModule):
             )
 
         # pylint: disable=consider-using-with
-        self._file_object = open(
-            path, "wt", encoding=self._ENCODING, errors=self._ERRORS
-        )
+        if compression == "gz":
+            self._file_object = gzip.open(
+                path,
+                "wt",
+                compresslevel=compression_level or 9,
+                encoding=self._ENCODING,
+                errors=self._ERRORS,
+            )
+        elif compression == "bz2":
+            self._file_object = bz2.open(
+                path,
+                "wt",
+                compresslevel=compression_level or 9,
+                encoding=self._ENCODING,
+                errors=self._ERRORS,
+            )
+        elif compression == "lzma":
+            self._file_object = lzma.open(
+                path,
+                "wt",
+                encoding=self._ENCODING,
+                errors=self._ERRORS,
+            )
+        elif compression == "zstd":
+            self._file_object = compression_zstd.open(
+                path,
+                "wt",
+                level=compression_level,
+                encoding=self._ENCODING,
+                errors=self._ERRORS,
+            )
+        else:
+            self._file_object = open(
+                path, "wt", encoding=self._ENCODING, errors=self._ERRORS
+            )
 
     @abc.abstractmethod
     def WriteFieldValues(self, output_mediator, field_values):

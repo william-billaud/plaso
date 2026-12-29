@@ -108,6 +108,8 @@ class OutputModuleOptions:
         """Initializes output module options."""
         super().__init__()
         self._output_additional_fields = []
+        self._output_compression = None
+        self._output_compression_level = None
         self._output_custom_fields = []
         self._output_custom_formatters_path = None
         self._output_dynamic_time = None
@@ -204,7 +206,11 @@ class OutputModuleOptions:
 
         try:
             if output_module.WRITES_OUTPUT_FILE:
-                output_module.Open(path=self._output_filename)
+                output_module.Open(
+                    path=self._output_filename,
+                    compression=self._output_compression,
+                    compression_level=self._output_compression_level,
+                )
             else:
                 output_module.Open()
         except OSError as exception:

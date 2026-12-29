@@ -8,6 +8,11 @@ from plaso.cli.helpers import manager
 from plaso.lib import errors
 from plaso.output import manager as output_manager
 
+try:
+    import compression.zstd as compression_zstd
+except ImportError:
+    compression_zstd = None
+
 
 class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
     """Output modules CLI arguments helper."""
@@ -44,6 +49,25 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
             metavar="OUTPUT_FILE",
             dest="write",
             help="Output filename.",
+        )
+        argument_group.add_argument(
+            "--compression",
+            choices=["zstd", "gz", "bz2", "lzma", "none"],
+            dest="compression",
+            default="none",
+            help=(
+                "Compress the output text file. Ignored for non text format."
+                "zstd compression requires "
+                "Python 3.14 or later."
+            ),
+        )
+        argument_group.add_argument(
+            "--compression-level",
+            "--compression_level",
+            type=int,
+            dest="compression_level",
+            default=None,
+            help="Compression level to use, defaults to the compressor's default. Ignored when used with lzma.",
         )
         # TODO: determine if this is repeated elsewhere and refactor this into
         # a helper function.
@@ -90,6 +114,8 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
 
         output_format = getattr(options, "output_format", "dynamic")
         output_filename = getattr(options, "write", None)
+        output_compression = getattr(options, "compression", "none")
+        output_compression_level = getattr(options, "compression_level", None)
 
         if output_format != "list":
             if not output_manager.OutputManager.HasOutputClass(output_format):
@@ -97,8 +123,39 @@ class OutputModulesArgumentsHelper(interface.ArgumentsHelper):
                     f"Unsupported output format: {output_format:s}."
                 )
 
+        if output_compression == "zstd":
+            if compression_zstd is None:
+                raise errors.BadConfigOption(
+                    "Zstandard compression requires Python 3.14 or later."
+                )
+        if not cls._CheckValidCompressionLevel(
+            output_compression, output_compression_level
+        ):
+            raise errors.BadConfigOption(
+                f"Invalid compression level for output format: {output_format:s} : {output_compression_level:d} ."
+            )
         setattr(configuration_object, "_output_format", output_format)
         setattr(configuration_object, "_output_filename", output_filename)
+        setattr(configuration_object, "_output_compression", output_compression)
+        setattr(
+            configuration_object,
+            "_output_compression_level",
+            output_compression_level,
+        )
+
+    @classmethod
+    def _CheckValidCompressionLevel(cls, compression_algorithm, compression_level):
+        """Checks if the compression level is valid.
+        Args:
+        """
+        if compression_algorithm == "zstd":
+            lower, upper = (
+                compression_zstd.CompressionParameter.compression_level.bounds()
+            )
+            return lower <= compression_level <= upper
+        if compression_algorithm in ["gz", "bz2"]:
+            return 1 <= compression_level <= 9
+        return True
 
 
 manager.ArgumentHelperManager.RegisterHelper(OutputModulesArgumentsHelper)
