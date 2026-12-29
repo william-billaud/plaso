@@ -121,19 +121,19 @@ Test argument parser.
         """
         if compression_zstd is None:
             raise unittest.SkipTest("missing compression.zstd module")
+        for compression_level in [-2, 3, 18]:
+            options = cli_test_lib.TestOptions()
+            options.output_format = "dynamic"
+            options.write = "output.dynamic"
+            options.compression = "zstd"
+            options.compression_level = compression_level
 
-        options = cli_test_lib.TestOptions()
-        options.output_format = "dynamic"
-        options.write = "output.dynamic"
-        options.compression = "zstd"
-        options.compression_level = 3
+            test_tool = tools.CLITool()
 
-        test_tool = tools.CLITool()
+            output_modules.OutputModulesArgumentsHelper.ParseOptions(options, test_tool)
 
-        output_modules.OutputModulesArgumentsHelper.ParseOptions(options, test_tool)
-
-        self.assertEqual(test_tool._output_compression, "zstd")
-        self.assertEqual(test_tool._output_compression_level, 3)
+            self.assertEqual(test_tool._output_compression, "zstd")
+            self.assertEqual(test_tool._output_compression_level, compression_level)
 
     def testParseOptionsWithZstdCompressionUnavailable(self):
         """Tests ParseOptions with Zstandard compression unavailable."""
@@ -158,7 +158,13 @@ Test argument parser.
 
     def testParseOptionsWithInvalidCompressionLevel(self):
         """Tests the ParseOptions function with an invalid compression level."""
-        for compression, compression_level in (("gz", 0), ("gz", 10), ("bz2", 10)):
+        for compression, compression_level in (
+            ("gz", 0),
+            ("gz", 10),
+            ("gz", -1),
+            ("bz2", 0),
+            ("bz2", 10),
+        ):
             options = cli_test_lib.TestOptions()
             options.output_format = "dynamic"
             options.write = "output.dynamic"
